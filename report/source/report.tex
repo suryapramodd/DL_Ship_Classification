@@ -1,0 +1,1242 @@
+\documentclass[runningheads]{llncs}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,multirow,array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds}
+\usepackage{pgfplots}
+
+\usepackage{graphicx}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric}
+\pgfplotsset{compat=1.17}
+\usepackage[hidelinks]{hyperref}
+\renewcommand\UrlFont{\color{blue}\rmfamily}
+\renewcommand{\floatpagefraction}{0.9}\renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.9}\renewcommand{\textfraction}{0.07}
+\setcounter{topnumber}{3}\setcounter{totalnumber}{5}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+
+\definecolor{navy}{HTML}{0B3C5D}
+\definecolor{teal}{HTML}{1D7874}
+\definecolor{orng}{HTML}{E07A1F}
+\tikzset{
+  blk/.style={draw=navy, rounded corners=1.5pt, fill=white, align=center, font=\fontsize{6}{7}\selectfont, minimum height=0.75cm, inner sep=1.5pt},
+  feat/.style={blk, fill=teal!14, draw=teal!80!black},
+  outn/.style={blk, fill=orng!15, draw=orng!85!black},
+  grey/.style={blk, fill=black!5, draw=black!40},
+  arr/.style={-{Stealth[length=1.4mm]}, thick, black!65},
+  darr/.style={-{Stealth[length=1.2mm]}, thick, black!55, dashed},
+  tiny/.style={font=\fontsize{5.5}{6}\selectfont, text=black!70},
+}
+
+%---------------------------------------------------------------------
+% Front-matter helpers (title page, acknowledgements, abstract, lists)
+%---------------------------------------------------------------------
+\newcommand{\reporttitle}{Fine-Grained Ship Detection in High-Resolution Optical Remote Sensing Images}
+\newcommand{\abstracttext}{Fine-grained ship detection in high-resolution optical remote sensing images is a challenging task due to the large scale variation of ships, dense clustering of ships in ports and the high visual similarity of the 50 ship types. This report presents a controlled study of the impact of three families of modifications on the lightweight YOLO11s detector on the ShipRSImageNet benchmark at 25-class (Level~2) and 50-class (Level~3) granularity. The families include eleven attention blocks (SE, CBAM, ECA, GAM, Coordinate, EMA, ELA, SimAM, NAM, Shuffle and Triplet attention), four transformer blocks (Swin, PVT, BiFormer, MobileViT) and hybrid detectors where a CNN backbone (ResNet50, EfficientNet-B3, DenseNet121, ConvNeXt-Tiny) replaces the YOLO11s backbone. All 42 trained models follow one protocol ($640{\times}640$ input, 50 epochs, AdamW, repeat-factor sampling) and are evaluated on train, validation and test splits with precision, recall, F1, mAP$_{50}$ and mAP$_{50:95}$. The best model, a YOLO11s neck and head on an ImageNet-pretrained ResNet50 backbone with a class-weighted loss, achieves a test mAP$_{50}$ of 0.722 and mAP$_{50:95}$ of 0.616 at Level~3 (0.671 and 0.536 at Level~2), which is 25.5 points of mAP$_{50}$ above plain YOLO11s trained from scratch (0.467). Of the add-on blocks, only GAM is a clear win (+3.7 points at Level~3); most other attention and transformer blocks are within three points of the plain model. All results are from one run and the families differ in weight initialization, so the comparison is indicative.}
+\newcommand{\frontheading}[1]{\begin{center}\fontsize{16}{20}\selectfont\bfseries #1\end{center}\vspace{6pt}}
+
+\begin{document}
+
+%=====================================================================
+%  TITLE PAGE
+%=====================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+{\fontsize{16}{20}\selectfont\bfseries \reporttitle\par}
+\vspace{0.7cm}
+{\fontsize{14}{18}\selectfont A PROJECT REPORT\par}
+\vspace{0.5cm}
+{\fontsize{16}{20}\selectfont\bfseries Submitted by Team -19 \par}
+\vspace{0.4cm}
+{\fontsize{16}{20}\selectfont
+\begin{tabular}{@{}l@{\hspace{1.2cm}}l@{}}
+BL.SC.U4AIE24248 & Santhosh Sanka\\[4pt]
+BL.SC.U4AIE24252 & Surya Pramod\\[4pt]
+BL.SC.U4AIE24235 & Varshith K.C.S
+\end{tabular}\par}
+\vspace{0.5cm}
+{\fontsize{16}{20}\selectfont\bfseries as part of the course completion for\par}
+\vspace{0.2cm}
+{\fontsize{16}{20}\selectfont\bfseries 22AIE304 - Deep Learning (24AIE304)\par}
+\vspace{0.2cm}
+{\fontsize{14}{18}\selectfont V Semester\par}
+\vspace{0.4cm}
+{\fontsize{16}{20}\selectfont\bfseries BACHELOR OF TECHNOLOGY\par}
+{\fontsize{14}{18}\selectfont IN\par}
+{\fontsize{14}{18}\selectfont COMPUTER SCIENCE AND ENGINEERING (AI)\par}
+\vspace{0.5cm}
+% Logo: uses logo.png if it is in the folder, otherwise a blank box.
+\IfFileExists{logo.png}%
+  {\includegraphics[width=5cm]{logo.png}}%
+  {\fbox{\rule{0pt}{2cm}\rule{5cm}{0pt}}}\par
+\vspace{0.5cm}
+{\fontsize{14}{18}\selectfont AMRITA SCHOOL OF COMPUTING, BENGALURU\par}
+{\fontsize{16}{20}\selectfont AMRITA VISHWA VIDYAPEETHAM\par}
+{\fontsize{14}{18}\selectfont BENGALURU 560 035\par}
+{\fontsize{14}{18}\selectfont DECEMBER 2026\par}
+\end{titlepage}
+\pagenumbering{roman}
+
+%=====================================================================
+%  ACKNOWLEDGEMENTS
+%=====================================================================
+\clearpage
+\addcontentsline{toc}{section}{ACKNOWLEDGEMENTS}
+\frontheading{ACKNOWLEDGEMENTS}
+{\linespread{1.3}\selectfont
+The satisfaction that accompanies successful completion of any task would be incomplete without mention of people who made it possible, and whose constant encouragement and guidance have been source of inspiration throughout the course of this project work.
+
+We offer our sincere pranams at the lotus feet of ``AMMA'', MATA AMRITANANDAMAYI DEVI who showered her blessing upon us throughout the course of this project work.
+
+We owe our gratitude to Prof. Manoj P., Director, Amrita Vishwa Vidyapeetham Bengaluru Campus. We would like to place our heartfelt gratitude to Dr. Gopalakrishnan E.A., Principal, Amrita School of Computing and Amrita School of Artificial Intelligence, Bengaluru for his valuable support and inspiration.
+\par}
+
+%=====================================================================
+%  ABSTRACT PAGE
+%=====================================================================
+\clearpage
+\addcontentsline{toc}{section}{ABSTRACT}
+\frontheading{ABSTRACT}
+{\linespread{1.3}\selectfont\abstracttext\par}
+
+%=====================================================================
+%  TABLE OF CONTENTS, LIST OF FIGURES, LIST OF TABLES
+%=====================================================================
+\clearpage
+\setcounter{tocdepth}{2}
+\makeatletter\def\l@title#1#2{}\def\l@author#1#2{}\makeatother % hide the paper title/authors entry in the TOC
+\def\contentsname{TABLE OF CONTENTS}
+\def\listfigurename{LIST OF FIGURES}
+\def\listtablename{LIST OF TABLES}
+\tableofcontents
+\clearpage
+\addcontentsline{toc}{section}{LIST OF FIGURES}
+\listoffigures
+\clearpage
+\addcontentsline{toc}{section}{LIST OF TABLES}
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+
+%=====================================================================
+\section{Introduction}
+Maritime traffic is the foundation of trade, fishing and energy supply, but illegal fishing, smuggling and unreported naval movements are a security concern. AIS is a cooperative system, only ships that transmit can be reported, satellites see the other ships. Automatic ship detection and recognition is a feasible remote-sensing task~\cite{survey}, as high-resolution optical imagery suffices to distinguish between a destroyer and a cargo vessel.
+
+Detecting ships is harder with satellite images than with normal photos. Ship sizes can be only a few pixels while aircraft carriers can be thousands, so one detector has to deal with a very wide range of scales. Moored ships create overlapping boxes and the applications require the ship type. Distinguishing an Arleigh Burke from an Atago destroyer or a fishing vessel from a sailboat is a fine-grained problem with imbalanced class frequencies.
+
+ShipRSImageNet~\cite{shiprs} is developed for this setting. It contains 3,435 images with 17,573 ships in a four-level hierarchy, allowing for coarse (Level~2, 25 classes in our configuration) and fine (Level~3, 50 classes) recognition. One-stage YOLO detectors are fast and compact. YOLO11~\cite{yolo11} incorporates partial self-attention with an efficient backbone. How to improve such detector for fine-grained ships: lightweight attention blocks, transformer blocks, or backbone pretrained on ImageNet?
+
+The present report empirically addresses the question for YOLO11s under one training protocol and both annotation levels. We contribute:
+- comparing 42 trained detectors: eleven attention and four transformer variants (both at each level) and twelve baselines (four CNN backbones, ResNet50 with a transformer encoder, a DenseNet121 pretraining ablation and a second CBAM run); - a hybrid detector, a YOLO11s neck and head on top of a pretrained ResNet50 with repeat-factor sampling and a class-weighted loss, reaching 0.722 test mAP$_{50}$ at Level~3 and 0.671 at Level~2; - a full description of this architecture (diagrams, equations, complexity and cost of all models) and an analysis of generalization gaps and per-class behavior, including the finding that most add-on attention and transformer blocks do not beat the plain detector when trained from scratch.
+Section~\ref{sec:lit} reviews related work, Section~\ref{sec:data} the dataset, Section~\ref{sec:method} the best architecture, Section~\ref{sec:params} the settings, Section~\ref{sec:results} the results and Section~\ref{sec:plots} plots and examples; Section~\ref{sec:conc} concludes.
+
+%=====================================================================
+\section{Literature Review}\label{sec:lit}
+
+\subsection{Datasets and benchmarks}
+HRSC2016~\cite{hrsc} high resolution ship images with oriented boxes. Aerial benchmarks such as DOTA, xView and FAIR1M contain ships among many object types. ShipRSImageNet~\cite{shiprs} is the largest ship-specific optical dataset that we know of. It has a four-level hierarchy: Level~0 is the separation of ships and non-ships, Level~1 gives broad categories, Level~2 subdivides them and Level~3 gives specific types such as Arleigh Burke or Atago destroyers. Its authors benchmarked Faster R-CNN~\cite{frcnn}, Mask R-CNN, Cascade Mask R-CNN~\cite{cascade}, SSD~\cite{ssd}, RetinaNet~\cite{retina}, FCOS~\cite{fcos}; the best horizontal-box mAP was 0.593 at Level~3 and 0.492 at Level~2, both for Cascade Mask R-CNN with ResNet-50. \subsubsection{Deep detectors for ships}
+Two-stage detectors~\cite{frcnn} generate and refine proposals, Cascade R-CNN~\cite{cascade} links refinements with increasing IoU thresholds, which align with the strict mAP$_{50:95}$ metric. One-stage detectors (SSD, RetinaNet with focal loss, FCOS and YOLO11s~\cite{yolov1}) directly predict boxes from dense feature maps and are faster. Ships are sensitive to scale range, so feature pyramids, which fuse deep semantic and shallow high-resolution features, are important. YOLO is adapted to ships in many works: LMO-YOLO adds a multi-scale dilated module for low-resolution ships, YOLOv7-Ship embeds coordinate attention, YOLO-RSA~\cite{yolorsa} appends a P6 scale for very large ships and YOLO-Ssboat~\cite{yoloss} a P2 scale for very small ones. LiM-YOLO~\cite{lim} argues from ship-size statistics that the stride-32 level is wasteful, moves the pyramid to P2--P4 and reports 0.448 mAP$_{50:95}$ on the 24 ship classes of ShipRSImageNet Level~2 with oriented boxes and its own split. Systematic comparisons under the same training are rare~\cite{survey} . \subsubsection{YOLO11 and pretrained backbones} YOLO~\cite{yolov1} re-framed detection as one regression pass. Later versions include multi-scale prediction, CSP backbones~\cite{cspnet}, anchor-free decoupled heads and task-aligned assignment~\cite{tood}; YOLO11~\cite{yolo11} continues the CSP idea in C3k2, adds the C2PSA block that applies partial self-attention to the deepest features, and uses an anchor-free decoupled head with distribution focal loss~\cite{gfl}. The ``s'' version has 9.5\,M parameters and 21.8 GFLOPs at $640{\times}640$. We do not explore transformer detectors like RT-DETR. Transfer from ImageNet~\cite{imagenet} reduces the need for data: ResNet~\cite{resnet} proposed identity skip connections, DenseNet~\cite{densenet} concatenates earlier features, EfficientNet~\cite{effnet} scales depth, width and resolution together, and ConvNeXt~\cite{convnext} updates ResNet with large kernels and LayerNorm. All provide feature maps at strides 8, 16 and 32 that can feed a pyramid neck. \subsection{Attention blocks and vision transformers} SE~\cite{se} learns channel weights from pooled descriptors; CBAM~\cite{cbam} adds a spatial branch; ECA~\cite{eca} uses a 1-D channel convolution; Coordinate Attention~\cite{ca} and ELA pool along height and width to keep position information; GAM pairs a channel MLP with a two-layer $7{\times}7$ spatial branch; SimAM derives parameter-free 3-D weights; NAM uses batch-norm scale factors; Shuffle Attention  attends within channel groups; Triplet Attention uses rotated branches for cross-dimension interaction; EMA  combines $1{\times}1$ and $3{\times}3$ branches with cross-spatial learning. Self-attentioncaptures pairwise token relations and ViT applies it to patches. For dense prediction, Swin restricts attention to shifted windows, PVT shrinks keys and values in a pyramid, BiFormer routes regions to their top-$k$ relevant regions, and MobileViT runs a transformer over patches within a light convolutional block. Most have been validated with pre-trained backbones, their effect on a small detector trained from scratch is less documented.
+\subsection{Class imbalance and research gap}We combine repeat-factor sampling to over-sample the rare classes of images and focal loss~\cite{retina} to down-weight easy examples with a square-root inverse-frequency class weight. In existing work, one module on one detector is usually proposed, often with pretrained weights . We have not found any study comparing eleven attention blocks, four transformer blocks and four pretrained backbones on the same YOLO11s detector, with one data pipeline, on two annotation levels and with train, validation and test results for each model. This report rectifies that deficiency.
+
+%=====================================================================
+\section{Data set}\label{sec:data}
+We use ShipRSImageNet~\cite{shiprs} in the version with dedicated test split and horizontal box annotations in COCO format. It contains 3,435 optical images of about $930{\times}930$ pixels with resolution from 0.12\,m to 6\,m and 17,573 ship instances. The split is 2,198 training, 550 validation and 687 test images, with 10,860, 3,103 and 3,610 objects . Level~3 has 50 ship types (Submarine, Arleigh Burke DD, Atago DD, Hatsuyuki DD, Sailboat, Motorboat, Fishing Vessel, DOCK, etc.) while Level~2 aggregates them into 25 classes (Destroyer, Auxiliary Ships, Merchant, Motorboat, Submarine, DOCK, etc.). At Level~3 the number of training objects per class varies from 13 to 1,190. The most frequent classes (Motorboat, Fishing Vessel, Sailboat) are small, difficult-to-recognise craft.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.2\textwidth]{fig/p_L3_01_gt.png}\hspace{1pt}%
+\includegraphics[width=0.2\textwidth]{fig/p_L3_06_gt.png}\hspace{1pt}%
+\includegraphics[width=0.2\textwidth]{fig/p_L3_07_gt.png}\hspace{1pt}%
+\includegraphics[width=0.2\textwidth]{fig/p_L3_04_gt.png}
+\caption{ShipRSImageNet test samples with ground-truth boxes in green, for Level~3: dense naval port, quay with docked ships, submarine at a pier and two destroyers.}\label{fig:data} \end{figure} Annotations are converted from COCO JSON to YOLO labels (Fig.~\ref{fig:data} shows samples); training images with rare classes are repeated (Section~\ref{sec:imb}), increasing the list from 2,198 to 3,007 entries at Level~3 and 3,214 at Level~2. Validation and test images are not duplicated.
+
+\section{Methodology: the Best Architecture}\label{sec:method} \subsection{Architecture overview}
+In this section we describe the best model \emph{YOLO11s + ResNet50 hybrid} and list how the others differ in Section~\ref{sec:params}. The best model retains the neck and detection head of the YOLO11s, but replaces the CSP backbone with a ResNet50~\cite{resnet} pretrained on ImageNet. The stages \texttt{layer2}, \texttt{layer3} and \texttt{layer4} output the feature maps P3 ($512{\times}80{\times}80$), P4 ($1024{\times}40{\times}40$) and P5 ($2048{\times}20{\times}20$) for a $640{\times}640$ input. P5 goes through SPPF and C2PSA, a feature-pyramid and path-aggregation neck~\cite{fpn,panet} merges the three scales top-down and bottom-up, and a decoupled head predicts boxes and classes at strides 8, 16 and 32 (Fig.~\ref{fig:arch}; all tensor shapes are annotated there). The backbone has 23.5\,M parameters and the full detector 32.9\,M (82.3 GFLOPs).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    node distance=0.45cm,
+    block/.style={
+        draw=black,
+        rectangle,
+        rounded corners=2pt,
+        minimum width=1.5cm,
+        minimum height=0.55cm,
+        align=center,
+        font=\scriptsize,
+        fill=white
+    },
+    arrow/.style={
+        ->,
+        thick,
+        black
+    },
+    section/.style={
+        draw=black,
+        thick,
+        rectangle
+    }
+]
+
+% ================= BACKBONE =================
+\node[block] (b1) {Conv};
+\node[block, below=of b1] (b2) {Conv};
+\node[block, below=of b2] (b3) {C3K2};
+\node[block, below=of b3] (b4) {Conv};
+\node[block, below=of b4] (b5) {C3K2};
+\node[block, below=of b5] (b6) {Conv};
+\node[block, below=of b6] (b7) {C3K2};
+\node[block, below=of b7] (b8) {Conv};
+\node[block, below=of b8] (b9) {C3K2};
+
+\draw[arrow] (b1) -- (b2);
+\draw[arrow] (b2) -- (b3);
+\draw[arrow] (b3) -- (b4);
+\draw[arrow] (b4) -- (b5);
+\draw[arrow] (b5) -- (b6);
+\draw[arrow] (b6) -- (b7);
+\draw[arrow] (b7) -- (b8);
+\draw[arrow] (b8) -- (b9);
+
+\node[above=0.3cm of b1,font=\bfseries] {Backbone};
+
+% ================= NECK =================
+\node[block, right=2.7cm of b3] (n1) {C3K2};
+\node[block, below=0.8cm of n1] (n2) {Upsample};
+\node[block, below=0.5cm of n2] (n3) {Concat};
+\node[block, below=0.5cm of n3] (n4) {C3K2};
+\node[block, below=0.8cm of n4] (n5) {Upsample};
+\node[block, below=0.5cm of n5] (n6) {Concat};
+\node[block, below=0.5cm of n6] (n7) {C3K2};
+
+\node[block, right=2.0cm of n1] (n8) {Conv};
+\node[block, below=0.7cm of n8] (n9) {Concat};
+\node[block, below=0.5cm of n9] (n10) {C3K2};
+\node[block, below=0.8cm of n10] (n11) {Conv};
+\node[block, below=0.8cm of n11] (n12) {Concat};
+\node[block, below=0.5cm of n12] (n13) {C3K2};
+
+% Neck connections
+\draw[arrow] (n1) -- (n2);
+\draw[arrow] (n2) -- (n3);
+\draw[arrow] (n3) -- (n4);
+\draw[arrow] (n4) -- (n5);
+\draw[arrow] (n5) -- (n6);
+\draw[arrow] (n6) -- (n7);
+
+\draw[arrow] (n1) -- (n8);
+\draw[arrow] (n8) -- (n9);
+\draw[arrow] (n9) -- (n10);
+\draw[arrow] (n10) -- (n11);
+\draw[arrow] (n11) -- (n12);
+\draw[arrow] (n12) -- (n13);
+
+% Backbone to Neck connections
+\draw[arrow] (b5.east) -- ++(0.6,0) |- (n3.west);
+\draw[arrow] (b7.east) -- ++(0.5,0) |- (n6.west);
+\draw[arrow] (b9.east) -- ++(0.4,0) |- (n7.west);
+
+% Neck cross connections
+\draw[arrow] (n4.east) -- ++(0.5,0) |- (n9.west);
+\draw[arrow] (n7.east) -- ++(0.5,0) |- (n12.west);
+
+\node[above=0.3cm of n1,font=\bfseries] {Neck};
+
+% ================= HEAD =================
+\node[block, right=2.3cm of n8] (h1) {Detect};
+\node[block, right=2.3cm of n10] (h2) {Detect};
+\node[block, right=2.3cm of n13] (h3) {Detect};
+
+\draw[arrow] (n1.east) -- ++(0.7,0) |- (h1.west);
+\draw[arrow] (n10.east) -- (h2.west);
+\draw[arrow] (n13.east) -- ++(0.7,0) |- (h3.west);
+
+\node[above=0.3cm of h1,font=\bfseries] {Head};
+
+% ================= SECTION BORDERS =================
+\begin{scope}[on background layer]
+    \node[section,fit=(b1)(b9),
+        inner sep=0.3cm] {};
+    \node[section,fit=(n1)(n13),
+        inner sep=0.3cm] {};
+    \node[section,fit=(h1)(h3),
+        inner sep=0.3cm] {};
+\end{scope}
+
+\end{tikzpicture}
+
+\caption{YOLOv11 Architecture}
+\label{fig:yolov11}
+\end{figure}
+
+
+
+
+\begin{figure}[!htbp]
+\centering
+\resizebox{\textwidth}{!}{
+\begin{tikzpicture}[
+    >=stealth,
+    font=\scriptsize,
+    block/.style={
+        rectangle,
+        rounded corners=2pt,
+        draw=black,
+        thick,
+        fill=white,
+        minimum width=2.15cm,
+        minimum height=0.65cm,
+        align=center
+    },
+    small/.style={
+        rectangle,
+        rounded corners=2pt,
+        draw=black,
+        thick,
+        fill=white,
+        minimum width=1.65cm,
+        minimum height=0.48cm,
+        align=center
+    },
+    dim/.style={
+        rectangle,
+        draw=black,
+        fill=white,
+        minimum width=1.8cm,
+        minimum height=0.38cm,
+        align=center
+    },
+    feature/.style={
+        rectangle,
+        draw=black,
+        fill=white,
+        minimum width=1.85cm,
+        minimum height=0.42cm,
+        font=\tiny,
+        align=center
+    },
+    arrow/.style={->,thick,black},
+    section/.style={
+        draw=black,
+        thick,
+        rounded corners=4pt
+    }
+]
+
+% =================================================
+% TITLE
+% =================================================
+
+\node[font=\large\bfseries] at (8,11.15)
+{YOLOv11 (ResNet50 Backbone) Architecture};
+
+% =================================================
+% BACKBONE
+% =================================================
+
+\node[font=\bfseries] at (1.4,10.55)
+{Backbone (ResNet50)};
+
+\node[dim] (input) at (1.4,9.85)
+{640 $\times$ 640 $\times$ 3};
+
+\node[block] (conv) at (1.4,8.95)
+{Conv\\(7 $\times$ 7, s=2, p=3)};
+
+\node[dim] (d1) at (1.4,8.3)
+{320 $\times$ 320 $\times$ 64};
+
+\node[block] (pool) at (1.4,7.65)
+{MaxPool\\(3 $\times$ 3, s=2)};
+
+\node[dim] (d2) at (1.4,7.05)
+{160 $\times$ 160 $\times$ 64};
+
+\node[block] (res2) at (1.4,6.25)
+{Res2\_x ($\times 3$)\\Bottleneck\\(64, 64, 256)};
+
+\node[dim] (d3) at (1.4,5.65)
+{160 $\times$ 160 $\times$ 256};
+
+\node[block] (res3) at (1.4,4.85)
+{Res3\_x ($\times 4$)\\Bottleneck\\(256, 128, 512)};
+
+\node[dim] (d4) at (1.4,4.25)
+{80 $\times$ 80 $\times$ 512};
+
+\node[block] (res4) at (1.4,3.45)
+{Res4\_x ($\times 6$)\\Bottleneck\\(512, 256, 1024)};
+
+\node[dim] (d5) at (1.4,2.85)
+{40 $\times$ 40 $\times$ 1024};
+
+\node[block] (res5) at (1.4,2.05)
+{Res5\_x ($\times 3$)\\Bottleneck\\(1024, 512, 2048)};
+
+\node[dim] (d6) at (1.4,1.45)
+{20 $\times$ 20 $\times$ 2048};
+
+% Backbone arrows
+
+\draw[arrow] (input)--(conv);
+\draw[arrow] (conv)--(d1);
+\draw[arrow] (d1)--(pool);
+\draw[arrow] (pool)--(d2);
+\draw[arrow] (d2)--(res2);
+\draw[arrow] (res2)--(d3);
+\draw[arrow] (d3)--(res3);
+\draw[arrow] (res3)--(d4);
+\draw[arrow] (d4)--(res4);
+\draw[arrow] (res4)--(d5);
+\draw[arrow] (d5)--(res5);
+\draw[arrow] (res5)--(d6);
+
+% Backbone border
+
+\draw[section] (0.15,0.85) rectangle (2.65,10.25);
+
+% =================================================
+% FEATURE MAP OUTPUTS
+% =================================================
+
+\node[feature] (p3) at (3.75,4.85)
+{P3: 80 $\times$ 80 $\times$ 512};
+
+\node[feature] (p4) at (3.75,3.45)
+{P4: 40 $\times$ 40 $\times$ 1024};
+
+\node[feature] (p5) at (3.75,2.05)
+{P5: 20 $\times$ 20 $\times$ 2048};
+
+% Backbone to feature maps
+
+\draw[arrow] (res3.east)--(p3.west);
+\draw[arrow] (res4.east)--(p4.west);
+\draw[arrow] (res5.east)--(p5.west);
+
+% =================================================
+% NECK
+% =================================================
+
+\node[font=\bfseries] at (8.25,10.55)
+{Neck (YOLOv11 FPN + PAN)};
+
+\node[small] (fpn) at (6.2,9.85)
+{FPN (Top-Down)};
+
+\node[small] (pan) at (10.5,9.85)
+{PAN (Bottom-Up)};
+
+% =================================================
+% FPN BRANCH
+% =================================================
+
+\node[block] (sppf) at (6.2,2.05)
+{SPPF\\(k=5)};
+
+\node[block] (c2psa) at (6.2,1.05)
+{C2PSA\\(c=512)};
+
+\node[block] (up1) at (7.65,3.55)
+{Upsample\\($\times 2$, nearest)};
+
+\node[small] (concat1) at (7.65,5.05)
+{Concat};
+
+\node[block] (c3k1) at (7.65,5.95)
+{C3K2\\(shortcut=False,\\ n=2, c=256)};
+
+\node[block] (up2) at (7.65,7.25)
+{Upsample\\($\times 2$, nearest)};
+
+\node[small] (concat2) at (7.65,8.3)
+{Concat};
+
+\node[block] (c3k2) at (7.65,9.2)
+{C3K2\\(shortcut=False,\\ n=2, c=512)};
+
+% FPN vertical connections
+
+\draw[arrow] (c3k2)--(concat2);
+\draw[arrow] (concat2)--(up2);
+\draw[arrow] (up2)--(c3k1);
+\draw[arrow] (c3k1)--(concat1);
+\draw[arrow] (concat1)--(up1);
+
+% SPPF and C2PSA
+
+\draw[arrow] (sppf)--(c2psa);
+
+% Feature map connections
+
+\draw[arrow] (p3.east)--++(0.35,0)
+|- (concat2.west);
+
+\draw[arrow] (p4.east)--++(0.35,0)
+|- (concat1.west);
+
+\draw[arrow] (p5.east)--(sppf.west);
+
+% C2PSA connection
+
+\draw[arrow] (c2psa.east)--++(0.35,0)
+|- (up1.south);
+
+% =================================================
+% PAN BRANCH
+% =================================================
+
+\node[block] (panconv1) at (10.5,8.1)
+{Conv\\(1 $\times$ 1, s=1)};
+
+\node[small] (panconcat1) at (10.5,7.15)
+{Concat};
+
+\node[block] (panc3k1) at (10.5,6.2)
+{C3K2\\(shortcut=False,\\ n=2, c=256)};
+
+\node[block] (panconv2) at (10.5,4.85)
+{Conv\\(3 $\times$ 3, s=2)};
+
+\node[small] (panconcat2) at (10.5,3.85)
+{Concat};
+
+\node[block] (panc3k2) at (10.5,2.8)
+{C3K2\\(shortcut=False,\\ n=2, c=512)};
+
+% PAN vertical connections
+
+\draw[arrow] (panconv1)--(panconcat1);
+\draw[arrow] (panconcat1)--(panc3k1);
+\draw[arrow] (panc3k1)--(panconv2);
+\draw[arrow] (panconv2)--(panconcat2);
+\draw[arrow] (panconcat2)--(panc3k2);
+
+% FPN to PAN connections
+
+\draw[arrow] (c3k2.east)--(panconv1.west);
+
+\draw[arrow] (c3k1.east)--++(0.35,0)
+|- (panconcat1.west);
+
+\draw[arrow] (c2psa.east)--++(0.5,0)
+|- (panconcat2.west);
+
+% =================================================
+% DETECTION HEAD
+% =================================================
+
+\node[font=\bfseries] at (13.4,10.55)
+{Head (Detect)};
+
+\node[block,minimum width=2cm,minimum height=1cm]
+(h1) at (13.4,9.2)
+{Detect (P3)\\[80 $\times$ 80]};
+
+\node[block,minimum width=2cm,minimum height=1cm]
+(h2) at (13.4,6.2)
+{Detect (P4)\\[40 $\times$ 40]};
+
+\node[block,minimum width=2cm,minimum height=1cm]
+(h3) at (13.4,2.8)
+{Detect (P5)\\[20 $\times$ 20]};
+
+% Detection connections
+
+\draw[arrow] (c3k2.east)--++(0.4,0)
+|- (h1.west);
+
+\draw[arrow] (panc3k1.east)--(h2.west);
+
+\draw[arrow] (panc3k2.east)--(h3.west);
+
+% =================================================
+% SECTION BORDERS
+% =================================================
+
+% Backbone
+
+\draw[section]
+(0.15,0.85) rectangle (2.65,10.25);
+
+% Neck
+
+\draw[section]
+(5.25,0.75) rectangle (11.65,10.25);
+
+% Head
+
+\draw[section]
+(12.15,1.5) rectangle (14.65,10.0);
+
+\end{tikzpicture}
+}
+
+\caption{YOLO11s architecture with a ResNet50 backbone. ResNet50 extracts multi-scale features P3, P4 and P5, which are processed through the YOLO11 neck using SPPF, C2PSA, upsampling, concatenation and C3k2 modules. The detection head produces predictions at three feature scales for 50 object classes.}
+
+\label{fig:yolov11_resnet50}
+
+\end{figure}
+
+
+
+
+
+\subsubsection{ResNet50 feature extractor}
+ResNet50 is composed of a stem and four stages of bottleneck blocks (Fig.~\ref{fig:bottleneck}). A bottleneck reduces the width with a $1{\times}1$ convolution, applies a $3{\times}3$ convolution and expands with a second $1{\times}1$ convolution. A skip connection adds the input to the output:
+\begin{equation}
+\mathbf{y}=\delta\!\left(\mathcal{F}(\mathbf{x},\{W_i\})+\mathcal{S}(\mathbf{x})\right),\quad
+\mathcal{F}=\mathrm{BN}\!\left(W_3\,\delta\!\left(\mathrm{BN}\!\left(W_2\,\delta\!\left(\mathrm{BN}(W_1\mathbf{x})\right)\right)\right)\right),
+\label{eq:res}
+\end{equation}
+where $W_1,W_3$ are $1{\times}1$ and $W_2$ is a $3{\times}3$ convolution, $\delta$ is ReLU and $\mathcal{S}$ is the identity, or a strided $1{\times}1$ projection in the first block of a stage. The final pooling and FC layers are removed and \texttt{layer2/3/4} are tapped.
+
+
+\begin{figure}[!htbp]
+\centering
+
+\begin{minipage}{0.47\textwidth}\centering
+\begin{tikzpicture}[x=1cm,y=1cm,scale=0.9,transform shape,
+    blk/.style={draw=black,fill=white,minimum width=2.6cm,
+        align=center,font=\scriptsize},
+    arr/.style={->,thick,draw=black}
+]
+
+\node[blk] (x) at (0,0) {Input $\mathbf{x}$ ($C_{in}$)};
+\node[blk] (c1) at (0,-1.0) {$1{\times}1$ conv $\to C/4$\\BN, ReLU};
+\node[blk] (c2) at (0,-2.1) {$3{\times}3$ conv (stride $s$) $\to C/4$\\BN, ReLU};
+\node[blk] (c3) at (0,-3.2) {$1{\times}1$ conv $\to C$\\BN};
+
+\node[draw=black,circle,fill=white,inner sep=1pt,font=\small] (add) at (0,-4.2) {$+$};
+
+\node[blk,minimum height=0.55cm] (o) at (0,-5.0)
+{ReLU $\to$ output ($C$)};
+
+\foreach \a/\b in {x/c1,c1/c2,c2/c3,c3/add,add/o}
+\draw[arr] (\a)--(\b);
+
+% Skip connection
+\draw[arr,thick] (x.east)--++(0.55,0)|-(add.east);
+
+\node[tiny,text width=1.4cm,align=left,anchor=west,text=black]
+at (1.55,-2.0)
+{identity, or $1{\times}1$ conv (stride $s$) in the first block};
+
+\end{tikzpicture}\\[2pt]
+\scriptsize (a) Bottleneck block
+\end{minipage}
+\hfill
+\begin{minipage}{0.47\textwidth}\centering
+
+\begin{tikzpicture}[x=1cm,y=1cm,
+    blk/.style={draw=black,fill=white,minimum width=3.2cm,
+        minimum height=0.6cm,align=center,font=\scriptsize},
+    arr/.style={->,thick,draw=black}
+]
+
+\node[blk] (s0) at (0,0) {Input $3{\times}640{\times}640$};
+
+\node[blk] (s1) at (0,-0.95)
+{conv1 $7{\times}7$/2, MaxPool: $64{\times}160^2$};
+
+\node[blk] (s2) at (0,-1.9)
+{layer1: 3 blocks, $C{=}256$, stride 4};
+
+\node[blk] (s3) at (0,-2.85)
+{layer2: 4 blocks, $C{=}512$, stride 8 $\to$ P3};
+
+\node[blk] (s4) at (0,-3.8)
+{layer3: 6 blocks, $C{=}1024$, stride 16 $\to$ P4};
+
+\node[blk] (s5) at (0,-4.75)
+{layer4: 3 blocks, $C{=}2048$, stride 32 $\to$ P5};
+
+\foreach \a/\b in {s0/s1,s1/s2,s2/s3,s3/s4,s4/s5}
+\draw[arr] (\a)--(\b);
+
+\end{tikzpicture}\\[2pt]
+\scriptsize (b) Stage sequence
+\end{minipage}
+
+\caption{ResNet50 backbone: (a) bottleneck block with skip connection, (b) stages and the three feature maps tapped by the neck.}
+\label{fig:bottleneck}
+\end{figure}
+
+
+\subsection{Neck: SPPF, C2PSA and C3k2} All YOLO11 convolution blocks perform $\mathrm{Conv}(\mathbf{x})=\mathrm{SiLU}(\mathrm{BN}(W*\mathbf{x}))$. The neck and head modules are in Fig.~\ref{fig:modules}. \paragraph{SPPF.} Spatial Pyramid Pooling~\cite{sppnet} Fast extends the receptive field of P5. The channels are halved by a $1{\times}1$ convolution, followed by a chain of three $5{\times}5$ stride-1 max-pools, and the input and the three pooled maps are concatenated and fused by a $1{\times}1$ convolution:
+\begin{equation} \mathbf{y}=\mathrm{Conv}\big([\,\mathbf{x},\ M(\mathbf{x}),\ M(M(\mathbf{x})),\ M(M(M(\mathbf{x})))\,]\big),\qquad M=\mathrm{MaxPool}_{5\times5,\,s=1}.\label{eq:sppf} \end{equation} The chain yields effective $5{\times}5$, $9{\times}9$ and $13{\times}13$ windows at low cost. \paragraph{C2PSA.} The block splits the channels into two halves $\mathbf{a}$ and $\mathbf{b}$. $\mathbf{b}$ goes through PSA blocks and the halves are concatenated and fused. A PSA block is a transformer layer with residual connections, $\mathbf{x}\leftarrow\mathbf{x}+\mathrm{MHSA}(\mathbf{x})$ then $\mathbf{x}\leftarrow\mathbf{x}+\mathrm{FFN}(\mathbf{x})$ with a two-convolution FFN. Queries, keys and values come from one $1{\times}1$ convolution and a depth-wise $3{\times}3$ convolution on the values adds position information:
+\begin{equation} \mathrm{Attn}(Q,K,V)=\mathrm{softmax}\!\Big(\frac{QK^{\top}}{\sqrt{d_k}}\Big)V+\mathrm{DWConv}_{3\times3}(V),\qquad \mathrm{MHSA}(\mathbf{x})=\big[\mathrm{head}_1;\dots;\mathrm{head}_h\big]W^{O}. \label{eq:attn} \end{equation} Global self-attention is cheap on the stride-32 map ($400$ tokens) and relates ships to port structures and neighbors. \paragraph{C3k2 and the feature-pyramid neck.} C3k2 is a CSP block of the C2f family~\cite{cspnet}: a $1{\times}1$ convolution is split into two, one half goes through a chain of bottleneck (or C3k) blocks, all intermediate outputs are concatenated and merged by a $1{\times}1$ convolution. $S_5=\mathrm{C2PSA}(\mathrm{SPPF}(P_5))$the neck computes \begin{align} N_4' &= \mathrm{C3k2}\big([\mathrm{Up}(S_5),\,P_4]\big), & N_3 &= \mathrm{C3k2}\big([\mathrm{Up}(N_4'),\,P_3]\big),\label{eq:td}\\ N_4 &= \mathrm{C3k2}\big([\mathrm{Conv}_{s2}(N_3),\,N_4']\big), & N_5 &= \mathrm{C3k2}\big([\mathrm{Conv}_{s2}(N_4),\,S_5]\big).\begin{align} \label{eq:bu} \end{align}
+The top-down pass~\eqref{eq:td} brings semantics to shallow levels and the bottom-up pass~\eqref{eq:bu} brings back precise localization to deeper ones~\cite{fpn,panet}; $N_3,N_4,N_5$ (128, 256, 512 channels) feed the head.
+
+
+
+\subsection{Detection head, assignment and decoding}
+At each scale the head has a box branch and a class branch (Fig.~\ref{fig:modules}d). For each box side the box branch outputs a distribution $S$ over $R=16$ bins, and the distance is its expectation, multiplied by the stride:
+\begin{equation}
+\hat{y}=\sum_{i=0}^{R-1} i\,S_i.\label{eq:dfl_decode}
+\end{equation}
+This includes the $4{\times}16$ box channels plus $nc$ class channels. The task-aligned assigner ranks candidates by $t=s^{\alpha}u^{\beta}$ ($s$ = class score, $u$ = IoU) for training positives; inference ends with non-maximum suppression. \subsection{Loss functions and class-imbalance handling}\label{sec:imb} The total loss is a weighted sum with Ultralytics default gains, \begin{equation} \mathcal{L}=\lambda_{box}\mathcal{L}_{CIoU}+\lambda_{cls}\mathcal{L}_{cls}+\lambda_{dfl}\mathcal{L}_{DFL},\qquad(\lambda_{box},\lambda_{cls},\lambda_{dfl})=(7.5,\,0.5,\,1.5).\end{equation} The box loss is the full IoU loss , which adds center-distance and aspect-ratio penalties to $1-\mathrm{IoU}$ ($\rho$ is the center distance, $c$ the diagonal of the smallest enclosing box):
+\begin{equation} \mathcal{L}_{CIoU}=1-\mathrm{IoU}+\frac{\rho^{2}(\mathbf{b},\mathbf{b}^{gt})}{c^{2}}+\alpha v,\quad v=\frac{4}{\pi^{2}}\Big(\arctan\frac{w^{gt}}{h^{gt}}-\arctan\frac{w}{h}\Big)^{2},\quad \alpha=\frac{v}{(1-\mathrm{IoU})+v}.\label{eq:ciou} \end{equation} The distribution focal loss distributes probability mass to the two bins $y_i\le y\le y_{i+1}$ around the target distance $y$, and the classification loss is a binary cross-entropy with soft alignment targets $y_c\in[0,1]$ and, in the best model, class weights $w_c$: \begin{align} \mathcal{L}_{DFL}&=-\big[(y_{i+1}-y)\log S_i+(y-y_i)\log S_{i+1}\big],\label{eq:dfl}\\ \mathcal{L}_{cls}&=-\sum_{c=1}^{nc} w_c\big[y_c\log\sigma(p_c)+(1-y_c)\log(1-\sigma(p_c))\big].label{eq:cls} \end{align} Two mechanisms tackle the long-tailed classes. Repeat-factor sampling repeats a training image $\lceil r_i\rceil$ times, where $n_c$ is the training object count of class $c$, $\bar n$ the median count and $C_i$ the classes in image $i$. The ResNet50 hybrids also weight the classification loss by the mean-normalised inverse square-root frequency (notebook parameter \texttt{cls\_pw}${=}0.5$):
+\begin{align}
+r_i&=\max_{c\in C_i}\ \min\!\Big(3,\ \max\!\big(1,\sqrt{\bar n/n_c}\big)\Big),\label{eq:rfs}\\
+w_c&=\frac{n_c^{-0.5}}{\frac{1}{C}\sum_{k=1}^{C} n_k^{-0.5}}.\label{eq:wc}
+\end{align}
+Rare classes are seen up to three times per epoch, and at Level~2 the weights range from 0.53 to 1.66.
+
+\subsection{Evaluation metrics}
+Detections are matched to ground truth by $\mathrm{IoU}=|B_p\cap B_{gt}|/|B_p\cup B_{gt}|$. From true positives (TP), false positives (FP) and false negatives (FN),
+\begin{equation}
+P=\frac{TP}{TP+FP},\quad R=\frac{TP}{TP+FN},\quad F1=\frac{2PR}{P+R},\quad AP_c=\int_{0}^{1}p_c(r)\,dr,\label{eq:prf}
+\end{equation}
+\begin{equation}
+mAP_{50}=\frac{1}{C}\sum_{c=1}^{C}AP_c^{(0.50)},\qquad
+mAP_{50:95}=\frac{1}{10}\sum_{t\in\{0.50,0.55,\dots,0.95\}}mAP_{t}.\label{eq:map}
+\end{equation}
+Precision and recall are those of the Ultralytics validator and F1 is computed from them. Classification \emph{accuracy} is undefined for detection (there is no fixed set of negatives) and is not reported.
+
+\subsection{GAM, the best add-on block}
+GAM~\cite{gam} applies a channel MLP at every spatial position and then a spatial branch of two $7{\times}7$ convolutions:
+\begin{equation}
+\mathbf{x}'=\mathbf{x}\odot\sigma\!\big(\mathrm{MLP}(\mathbf{x})\big),\qquad
+\mathbf{y}=\mathbf{x}'\odot\sigma\!\Big(\mathrm{BN}\big(\mathrm{Conv}_{7\times7}(\delta(\mathrm{BN}(\mathrm{Conv}_{7\times7}(\mathbf{x}'))))\big)\Big).\label{eq:gam}
+\end{equation}
+With reduction rate 4 these convolutions are expensive, so GAM nearly doubles the parameters of YOLO11s (Section~\ref{sec:params}).
+
+%=====================================================================
+\section{Parameter Settings}\label{sec:params}
+In this section, all the settings that define the experiments are listed so that the results can be reproduced and the comparison can be judged fairly.
+
+\subsection{Training setup}
+All 42 models share the configuration in Table~\ref{tab:hyper} selected to fit the Kaggle T4 GPU used for all runs. Even the biggest model (ResNet50 + Transformer, 133.7\,M parameters) allows a batch of eight $640{\times}640$ images with mixed precision. AdamW  with learning rate $10^{-3}$ and cosine decay works well within a 50-epoch budget starting from random initial weights. The early stopping patience of 15 is just a safeguard, the best model was run through all 50 epochs.\label{tab:hyper} \centering\scriptsize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{0.92} \begin{tabular}{@{}p{3.1cm} p{8.3cm}@{}} \toprule Parameter & Value\\ \midrule Input size & $640{\times}640$ (letterbox resize)\\ Epochs / early stopping & 50 / patience 15\\ Batch size & 8\\ Optimiser & AdamW, initial learning rate $10^{-3}$, weight decay $5\cdot10^{-4}$\\ LR schedule & cosine decay\\ Precision / seed / workers & mixed precision (AMP) / 42 / 2\\ Loss gains / assignment & box 7.5, class 0.5, DFL 1.5 / task-aligned (top-$k{=}10$, $\alpha{=}0.5$, $\beta{=}6$)\\ Augmentation & Ultralytics defaults, unchanged (mosaic, random scale and translation, horizontal flip, HSV jitter)\\ Detector initialisation & \texttt{pretrained=False}: neck and head random in all models\\ Backbone weights & none for attention and transformer variants; ImageNet for ResNet50, ResNet50 + Transformer, EfficientNet-B3, ConvNeXt-Tiny and the pretrained DenseNet121 run; none for the other DenseNet121 run\\ Class imbalance & repeat-factor sampling ($\le3\times$) for all models; class-weighted loss ($\mathrm{cls\_pw}{=}0.5$) for the ResNet50 hybrids\\ Validation / evaluation & every epoch, best checkpoint kept; validator defaults (confidence 0.001, NMS IoU 0.7); samples drawn at confidence $\ge0.25$\\
+Hardware / software & Kaggle NVIDIA Tesla T4 (about 15\,GB); PyTorch 2.11, Ultralytics 8.4.190--8.4.220\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Sampling and data parameters}
+The data pipeline is the same for both levels except for the set of labels. The training list is rebalanced only. Eq.~\eqref{eq:rfs} raises the training list from 2,198 to 3,007 entries at Level~3 and to 3,214 at Level~2 (+37\% and +46 \%). The class weights of Eq.~\eqref{eq:wc} vary from 0.53 to 1.66 at Level~2. \subsection{Settings of the add-on blocks} Each attention block keeps the number of channels, thus it can be inserted after any feature map. Block hyper-parameters (defaults from original paper unless noted) are in Table~\ref{tab:attset}.
+
+Insertion points: the attention blocks (one per scale, 3 in total) are inserted after the neck outputs $N_3,N_4,N_5$ (128, 256, 512 channels) before Detect; the transformer blocks (2 in total) are inserted after the neck outputs at P4 and P5 (256 and 512 channels); the ResNet50 + Transformer model applies a 2-layer multi-head self-attention encoder to the backbone P5 map (2048 channels, $20{\times}20$ tokens); the CNN hybrids replace the whole YOLO11s backbone and feed strides 8, 16 and 32 to the YOLO11s neck. \begin{table}[!htbp] \caption{Hyper-parameters of the add-on blocks (as implemented in the notebooks).}\label{tab:attset} \centering\scriptsize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{0.92} \begin{tabular}{@{}l p{9.8cm}@{}} \toprule Block & Settings\\ \midrule SE, CBAM & reduction 16; CBAM also uses a $7{\times}7$ spatial convolution\\ ECA & 1-D convolution over channels, kernel $|(\log_2 C+1)/2|$ rounded to odd\\ Coordinate / ELA & reduction 32 (mid width $\ge8$) / 1-D depth-wise kernel 5, group norm (32 groups)\\ GAM & reduction rate 4, two $7{\times}7$ convolutions in the spatial branch\\ EMA / Shuffle Att. & 32 channel groups, $1{\times}1$ and $3{\times}3$ branches / 8 channel groups with shuffle\\ SimAM / NAM / Triplet & parameter-free, $\lambda{=}10^{-4}$ / batch-norm scale factors / three branches, $7{\times}7$ conv\\ Swin / PVT & window 7, W-MSA + shifted SW-MSA, MLP ratio 2 / spatial-reduction ratio 2 (P4), 1 (P5), depth 2\\ BiFormer / MobileViT & $7{\times}7$ regions, top-$k{=}4$, depth 2 / $2{\times}2$ patches, depth 2, MLP ratio 2\\ \bottomrule \end{tabular} \end{table}
+
+\subsection{Model size and training cost}
+Table~\ref{tab:complexity} lists parameters, GFLOPs and training time. Nine attention blocks (all but EMA and GAM) add at most 0.04\,M parameters and 0.2 GFLOPs to the 9.46\,M plain model and 3 to 14\% training time; EMA costs 31\% more time; GAM nearly doubles the parameters (18.1\,M) and adds 72\% GFLOPs through its two $7{\times}7$ convolutions. The transformer blocks add 2.3 to 5.8\,M parameters, and BiFormer is by far the slowest (176 min, 4.5 times plain YOLO11s). The ResNet50 hybrid has 3.5 times the parameters, 3.8 times the GFLOPs and 2.6 times the training time of plain YOLO11s; a transformer encoder on P5 raises it to 133.7\,M parameters at almost unchanged time.
+
+\begin{table}[!htbp]
+\caption{Model complexity (parameters and GFLOPs at $640{\times}640$, from the Ultralytics model summary; ECA, Coordinate, ELA, SimAM, NAM, Shuffle and Triplet attention are within 0.03\,M parameters and 0.1 GFLOPs of SE) and wall-clock training time on a Kaggle T4 GPU.}\label{tab:complexity}
+\centering\scriptsize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{0.86}
+\begin{tabular}{@{}l r r r r r@{}}
+\toprule
+Model & Layers & Params (M) & GFLOPs & Train min (L3) & Train min (L2)\\
+\midrule
+YOLO11s (plain) & 181 & 9.46 & 21.8 & 39.0 & --\\
++ SE & 196 & 9.50 & 21.84 & 40.1 & 42.7\\
++ CBAM & 199 & 9.50 & 21.84 & 44.2 & 46.2\\
++ EMA & 202 & 9.46 & 22.05 & 51.0 & 53.4\\
++ GAM & 205 & 18.06 & 37.58 & 48.8 & 50.9\\
++ Swin & 217 & 14.73 & 29.18 & 52.0 & 54.7\\
++ PVT & 229 & 15.28 & 30.37 & 54.8 & 57.6\\
++ BiFormer & 225 & 14.78 & 29.59 & 176.0 & 187.1\\
++ MobileViT & 231 & 11.77 & 25.55 & 46.9 & 49.5\\
+ResNet50 hybrid & 246 & 32.93 & 82.30 & 102.3 & 108.3\\
+ResNet50 + Transformer & 264 & 133.67 & 165.51 & 100.6 & 104.8\\
+EfficientNet-B3 hybrid & 486 & 16.10 & 27.0 & 115.1 & 122.2\\
+DenseNet121 hybrid & 487 & 13.75 & 60.0 & 123.6 & 139.0\\
+ConvNeXt-Tiny hybrid & 274 & 33.92 & 84.2 & 125.2 & 140.5\\
+\bottomrule\end{tabular}
+\end{table}
+
+
+%=====================================================================
+\section{Results and Discussion}\label{sec:results}
+All numbers are from the same Ultralytics validation code at the best checkpoint of each run. [1] Bold is the best value per column. All results are from a single run (seed 42), so differences of one or two points should not be over-interpreted. \subsection{Attention models} The eleven attention variants are listed in Tables~\ref{tab:att2} and~\ref{tab:att3}. At Level~3, \textbf{GAM is the only block that clearly improves on the plain model}: test mAP$_{50}$ 0.503 and mAP$_{50:95}$ 0.411 against 0.467 and 0.380 (Table~\ref{tab:b3}), i.e.\ +3.7 and +3.1 points. Noise is not far from the plain model for ELA (0.472). The other nine blocks are between -2.7 (SE) and -0.3 points. The spread over all eleven is small (standard deviation 0.016). At Level~2 GAM again is the leader on all test metrics (0.485, 0.376, F1 0.478) and the rest fall between 0.429 (ECA) and 0.453 (NAM). No plain run for Level~2. The train-to-test mAP$_{50}$ gaps range from 0.12 to 0.17, and the validation and test are in close agreement (mean absolute difference 0.011).
+
+\begin{table}[!htbp]
+\caption{Attention models, Level 2 (25 classes). Bold = best value per column.}
+\label{tab:att2}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.50}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l ccccc ccccc ccccc@{}}
+\toprule
+\multirow{2}{*}{Added to YOLO11s}
+& \multicolumn{5}{c}{Train}
+& \multicolumn{5}{c}{Validation}
+& \multicolumn{5}{c}{Test}\\
+\cmidrule(lr){2-6}\cmidrule(lr){7-11}\cmidrule(lr){12-16}
+& Precision & Recall & mAP$_{50}$ & mAP$_{50:95}$ & F1
+& Precision & Recall & mAP$_{50}$ & mAP$_{50:95}$ & F1
+& Precision & Recall & mAP$_{50}$ & mAP$_{50:95}$ & F1\\
+\midrule
+GAM
+& \textbf{0.617} & \textbf{0.624} & \textbf{0.656} & \textbf{0.527} & \textbf{0.620}
+& \textbf{0.548} & 0.473 & \textbf{0.504} & \textbf{0.395} & \textbf{0.508}
+& \textbf{0.463} & \textbf{0.495} & \textbf{0.485} & \textbf{0.376} & \textbf{0.478}\\
+
+SE
+& 0.516 & 0.585 & 0.569 & 0.449 & 0.548
+& 0.475 & 0.461 & 0.459 & 0.358 & 0.468
+& 0.406 & 0.479 & 0.435 & 0.334 & 0.439\\
+
+CBAM
+& 0.553 & 0.583 & 0.585 & 0.462 & 0.567
+& 0.485 & 0.442 & 0.459 & 0.357 & 0.462
+& 0.429 & 0.487 & 0.438 & 0.332 & 0.456\\
+
+ECA
+& 0.554 & 0.579 & 0.578 & 0.455 & 0.566
+& 0.436 & 0.458 & 0.440 & 0.337 & 0.446
+& 0.424 & 0.476 & 0.429 & 0.329 & 0.448\\
+
+Coordinate Attention (CA)
+& 0.537 & 0.573 & 0.578 & 0.454 & 0.554
+& 0.442 & 0.484 & 0.457 & 0.352 & 0.462
+& 0.430 & 0.480 & 0.439 & 0.335 & 0.454\\
+
+EMA
+& 0.551 & 0.577 & 0.595 & 0.472 & 0.564
+& 0.470 & \textbf{0.492} & 0.463 & 0.357 & 0.481
+& 0.424 & 0.463 & 0.442 & 0.339 & 0.442\\
+
+ELA
+& 0.545 & 0.587 & 0.578 & 0.454 & 0.565
+& 0.431 & 0.483 & 0.454 & 0.350 & 0.456
+& 0.452 & 0.466 & 0.440 & 0.331 & 0.459\\
+
+SimAM
+& 0.569 & 0.602 & 0.608 & 0.479 & 0.585
+& 0.416 & 0.489 & 0.461 & 0.357 & 0.450
+& 0.441 & 0.462 & 0.448 & 0.342 & 0.451\\
+
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+
+
+\begin{table}[!htbp]
+\caption{Attention models, Level 3 (50 classes). Bold = best value per column.}
+\label{tab:att3}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.50}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l ccccc ccccc ccccc@{}}
+\toprule
+\multirow{2}{*}{Added to YOLO11s}
+& \multicolumn{5}{c}{Train}
+& \multicolumn{5}{c}{Validation}
+& \multicolumn{5}{c}{Test}\\
+\cmidrule(lr){2-6}\cmidrule(lr){7-11}\cmidrule(lr){12-16}
+& Precision & Recall & mAP$_{50}$ & mAP$_{50:95}$ & F1
+& Precision & Recall & mAP$_{50}$ & mAP$_{50:95}$ & F1
+& Precision & Recall & mAP$_{50}$ & mAP$_{50:95}$ & F1\\
+\midrule
+GAM
+& \textbf{0.624} & \textbf{0.648} & \textbf{0.672} & \textbf{0.571} & \textbf{0.636}
+& \textbf{0.573} & 0.461 & \textbf{0.505} & \textbf{0.410} & \textbf{0.511}
+& \textbf{0.527} & 0.480 & \textbf{0.503} & \textbf{0.411} & \textbf{0.502}\\
+
+SE
+& 0.547 & 0.576 & 0.581 & 0.480 & 0.562
+& 0.478 & 0.432 & 0.454 & 0.363 & 0.454
+& 0.397 & 0.491 & 0.439 & 0.354 & 0.439\\
+
+CBAM
+& 0.562 & 0.550 & 0.587 & 0.488 & 0.556
+& 0.432 & 0.457 & 0.469 & 0.374 & 0.444
+& 0.413 & 0.496 & 0.456 & 0.370 & 0.450\\
+
+ECA
+& 0.569 & 0.586 & 0.609 & 0.512 & 0.578
+& 0.442 & \textbf{0.503} & 0.491 & 0.397 & 0.471
+& 0.418 & \textbf{0.500} & 0.463 & 0.377 & 0.455\\
+
+Coordinate Attention (CA)
+& 0.536 & 0.576 & 0.583 & 0.480 & 0.555
+& 0.457 & 0.461 & 0.460 & 0.373 & 0.459
+& 0.407 & 0.484 & 0.456 & 0.368 & 0.442\\
+
+EMA
+& 0.539 & 0.570 & 0.593 & 0.497 & 0.554
+& 0.452 & 0.474 & 0.472 & 0.385 & 0.463
+& 0.431 & 0.498 & 0.463 & 0.369 & 0.462\\
+
+ELA
+& 0.582 & 0.576 & 0.609 & 0.508 & 0.579
+& 0.482 & 0.472 & 0.480 & 0.386 & 0.477
+& 0.453 & 0.491 & 0.472 & 0.381 & 0.471\\
+
+SimAM
+& 0.505 & 0.577 & 0.561 & 0.465 & 0.538
+& 0.418 & 0.444 & 0.431 & 0.348 & 0.431
+& 0.398 & 0.493 & 0.444 & 0.359 & 0.440\\
+
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+
+
+\subsection{Transformer models} The transformer variants are shown in Tables~\ref{tab:tr2} and~\ref{tab:tr3}. At Level~3 PVT and Swin tie with the plain model (0.467 each), MobileViT scores 0.461 and BiFormer 0.457. At Level~2 the order is PVT (0.449), Swin (0.446), MobileViT (0.438), BiFormer (0.423). YOLO11s are better than any transformer variant: the blocks are probably data-hungry and trained from scratch on a small dataset (not tested), and YOLO11 already has self-attention in C2PSA.
+
+
+\begin{table}[!htbp]
+\caption{Transformer models, Level 2 (25 classes).}
+\label{tab:tr2}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.50}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l ccccc ccccc ccccc@{}}
+\toprule
+\multirow{2}{*}{Added to YOLO11s}
+& \multicolumn{5}{c}{Train}
+& \multicolumn{5}{c}{Validation}
+& \multicolumn{5}{c}{Test}\\
+\cmidrule(lr){2-6}\cmidrule(lr){7-11}\cmidrule(lr){12-16}
+& Precision & Recall & mAP$_{50}$ & mAP$_{50:95}$ & F1
+& Precision & Recall & mAP$_{50}$ & mAP$_{50:95}$ & F1
+& Precision & Recall & mAP$_{50}$ & mAP$_{50:95}$ & F1\\
+\midrule
+
+PVT
+& 0.553 & \textbf{0.582} & \textbf{0.593} & \textbf{0.468} & \textbf{0.567}
+& 0.435 & 0.487 & \textbf{0.460} & \textbf{0.355} & 0.460
+& 0.418 & \textbf{0.493} & \textbf{0.449} & \textbf{0.343} & 0.452\\
+
+Swin Transformer
+& \textbf{0.556} & 0.570 & 0.584 & 0.460 & 0.563
+& \textbf{0.496} & 0.434 & 0.448 & 0.347 & \textbf{0.463}
+& \textbf{0.468} & 0.451 & 0.445 & 0.341 & \textbf{0.459}\\
+
+MobileViT
+& 0.499 & 0.581 & 0.560 & 0.439 & 0.537
+& 0.447 & 0.480 & 0.445 & 0.344 & \textbf{0.463}
+& 0.434 & 0.480 & 0.437 & 0.330 & 0.456\\
+
+BiFormer
+& 0.531 & 0.562 & 0.561 & 0.436 & 0.546
+& 0.441 & 0.464 & 0.429 & 0.330 & 0.452
+& 0.453 & 0.451 & 0.423 & 0.324 & 0.452\\
+
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+
+\begin{table}[!htbp]
+\caption{Transformer models, Level 3 (50 classes).}
+\label{tab:tr3}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.50}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l ccccc ccccc ccccc@{}}
+\toprule
+\multirow{2}{*}{Added to YOLO11s}
+& \multicolumn{5}{c}{Train}
+& \multicolumn{5}{c}{Validation}
+& \multicolumn{5}{c}{Test}\\
+\cmidrule(lr){2-6}\cmidrule(lr){7-11}\cmidrule(lr){12-16}
+& Precision & Recall & mAP$_{50}$ & mAP$_{50:95}$ & F1
+& Precision & Recall & mAP$_{50}$ & mAP$_{50:95}$ & F1
+& Precision & Recall & mAP$_{50}$ & mAP$_{50:95}$ & F1\\
+\midrule
+
+PVT
+& 0.577 & 0.565 & 0.592 & 0.494 & 0.571
+& 0.465 & 0.460 & 0.465 & 0.379 & 0.463
+& 0.438 & 0.499 & 0.467 & \textbf{0.378} & 0.467\\
+
+Swin Transformer
+& \textbf{0.553} & \textbf{0.596} & \textbf{0.608} & \textbf{0.507} & \textbf{0.574}
+& \textbf{0.475} & 0.445 & \textbf{0.478} & \textbf{0.387} & 0.459
+& \textbf{0.461} & 0.498 & 0.467 & 0.377 & \textbf{0.479}\\
+
+MobileViT
+& 0.536 & 0.569 & 0.573 & 0.478 & 0.552
+& 0.441 & \textbf{0.489} & 0.467 & 0.380 & \textbf{0.464}
+& 0.420 & \textbf{0.509} & 0.461 & 0.375 & 0.460\\
+
+BiFormer
+& 0.528 & 0.560 & 0.558 & 0.456 & 0.543
+& 0.447 & 0.468 & 0.455 & 0.363 & 0.457
+& 0.448 & 0.473 & 0.457 & 0.366 & 0.460\\
+
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+
+
+\subsection{Baseline hybrid backbones} The hybrids are shown in Tables~\ref{tab:b2} and~\ref{tab:b3}. The \textbf{ResNet50 hybrid is the best model} on all splits and metrics at both levels. At Level~3, test mAP$_{50}$ is 0.722 and mAP$_{50:95}$ is 0.616 (precision 0.654, recall 0.721, F1 0.686). At Level~2, test mAP$_{50}$ is 0.671 and mAP$_{50:95}$ is 0.536. The most efficient strong model is EfficientNet-B3, close at Level~3 (0.685, 0.573) with half the parameters and a third of the GFLOPs. A transformer encoder on ResNet50 \emph{reduces} the score (0.688 and 0.660) but quadruples parameters. DenseNet121 achieves 0.542 from scratch and 0.550 pretrained at Level~3, so pretraining contributes only 0.7 points. ConvNeXt-Tiny is very bad (0.282, 0.264) despite being pretrained; its train mAP$_{50}$ never gets above 0.36, which suggests an optimization issue (like LayerNorm blocks with AdamW at high learning rate and batch size eight) rather than a lack of capacity; it was not tuned.
+
+
+\begin{table}[!htbp]
+\caption{Baseline hybrid backbones, Level 2 (25 classes).}
+\label{tab:b2}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.50}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l ccccc ccccc ccccc@{}}
+\toprule
+\multirow{2}{*}{Backbone + YOLO11s head}
+& \multicolumn{5}{c}{Train}
+& \multicolumn{5}{c}{Validation}
+& \multicolumn{5}{c}{Test}\\
+\cmidrule(lr){2-6}
+\cmidrule(lr){7-11}
+\cmidrule(lr){12-16}
+& Precision & Recall & mAP$_{50}$ & mAP$_{50:95}$ & F1
+& Precision & Recall & mAP$_{50}$ & mAP$_{50:95}$ & F1
+& Precision & Recall & mAP$_{50}$ & mAP$_{50:95}$ & F1\\
+\midrule
+
+ResNet50
+& \textbf{0.860} & \textbf{0.863} & \textbf{0.900} & \textbf{0.769} & \textbf{0.862}
+& 0.660 & \textbf{0.648} & \textbf{0.661} & \textbf{0.537} & \textbf{0.654}
+& 0.674 & \textbf{0.650} & \textbf{0.671} & \textbf{0.536} & \textbf{0.662}\\
+
+ResNet50 + Transformer
+& 0.847 & 0.855 & 0.890 & 0.755 & 0.851
+& 0.643 & 0.632 & 0.648 & 0.526 & 0.638
+& \textbf{0.696} & 0.617 & 0.660 & 0.523 & 0.654\\
+
+EfficientNet-B3
+& 0.779 & 0.794 & 0.831 & 0.691 & 0.786
+& 0.657 & 0.605 & 0.630 & 0.505 & 0.630
+& 0.612 & 0.615 & 0.623 & 0.489 & 0.614\\
+
+DenseNet121 (from scratch)
+& 0.632 & 0.669 & 0.688 & 0.563 & 0.650
+& 0.514 & 0.525 & 0.513 & 0.401 & 0.520
+& 0.480 & 0.531 & 0.496 & 0.384 & 0.505\\
+
+ConvNeXt-Tiny
+& 0.347 & 0.373 & 0.319 & 0.227 & 0.359
+& 0.382 & 0.328 & 0.277 & 0.192 & 0.353
+& 0.296 & 0.314 & 0.264 & 0.183 & 0.305\\
+
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+
+
+\begin{table}[!htbp]
+\caption{Baseline hybrid backbones, Level 3 (50 classes).}
+\label{tab:b3}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.50}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l ccccc ccccc ccccc@{}}
+\toprule
+\multirow{2}{*}{Backbone + YOLO11s head}
+& \multicolumn{5}{c}{Train}
+& \multicolumn{5}{c}{Validation}
+& \multicolumn{5}{c}{Test}\\
+\cmidrule(lr){2-6}
+\cmidrule(lr){7-11}
+\cmidrule(lr){12-16}
+& Precision & Recall & mAP$_{50}$ & mAP$_{50:95}$ & F1
+& Precision & Recall & mAP$_{50}$ & mAP$_{50:95}$ & F1
+& Precision & Recall & mAP$_{50}$ & mAP$_{50:95}$ & F1\\
+\midrule
+
+ResNet50
+& \textbf{0.834} & \textbf{0.848} & \textbf{0.881} & \textbf{0.795} & \textbf{0.841}
+& \textbf{0.702} & \textbf{0.678} & \textbf{0.712} & \textbf{0.611} & \textbf{0.690}
+& 0.654 & \textbf{0.721} & \textbf{0.722} & \textbf{0.616} & \textbf{0.686}\\
+
+ResNet50 + Transformer
+& 0.812 & 0.822 & 0.861 & 0.765 & 0.817
+& 0.689 & 0.636 & 0.683 & 0.579 & 0.662
+& 0.649 & 0.677 & 0.688 & 0.576 & 0.663\\
+
+EfficientNet-B3
+& 0.786 & 0.798 & 0.839 & 0.737 & 0.792
+& 0.675 & 0.657 & 0.672 & 0.566 & 0.666
+& \textbf{0.671} & 0.656 & 0.685 & 0.573 & 0.663\\
+
+DenseNet121 (from scratch)
+& 0.682 & 0.657 & 0.709 & 0.612 & 0.669
+& 0.528 & 0.520 & 0.526 & 0.430 & 0.524
+& 0.491 & 0.565 & 0.542 & 0.450 & 0.525\\
+
+ConvNeXt-Tiny
+& 0.351 & 0.408 & 0.361 & 0.269 & 0.377
+& 0.306 & 0.331 & 0.294 & 0.215 & 0.318
+& 0.287 & 0.362 & 0.282 & 0.204 & 0.320\\
+
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+
+\subsection{Comparison with all baselines} Table~\ref{tab:compare} brings the families together. At Level~3 the ResNet50 hybrid outperforms plain YOLO11s by 25.5 points of test mAP$_{50}$ and 23.6 of mAP$_{50:95}$, the best attention model (GAM) by 21.8 points and the best transformer model (PVT) by 25.4. One caveat: ResNet50, EfficientNet-B3 and ConvNeXt are initialized from ImageNet weights, the plain, attention and transformer models from scratch; yet the from-scratch DenseNet121 hybrid (0.542) is still 7.6 points above plain YOLO11s (one ablation, one architecture). We conservatively conclude that the backbone replacement, especially with a pretrained ResNet50 or EfficientNet-B3, gives much larger gains than adding attention or transformer blocks. All the models at both levels achieve higher scores at Level~3 than at Level~2 (+1.5 mAP$_{50}$ points on average for attention, +2.4 for transformer blocks, +1.7 to +6.2 for hybrids), and the train-to-test mAP$_{50}$ gap is 0.10 to 0.17 for the add-on variants but 0.16 (Level~3) and 0.23 (Level~2) for the ResNet50 hybrid.
+\begin{table}[!htbp]
+\caption{Test-set comparison of the best model with all implemented baselines.}
+\label{tab:compare}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.50}
+
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l c r ccccc ccccc@{}}
+\toprule
+\multirow{2}{*}{Model} &
+\multirow{2}{*}{Init.} &
+\multirow{2}{*}{Par. (M)} &
+\multicolumn{5}{c}{Level 3 (test)} &
+\multicolumn{5}{c}{Level 2 (test)}\\
+
+\cmidrule(lr){4-8}
+\cmidrule(lr){9-13}
+
+& & &
+Precision & Recall & mAP$_{50}$ & mAP$_{50:95}$ & F1 &
+Precision & Recall & mAP$_{50}$ & mAP$_{50:95}$ & F1\\
+
+\midrule
+
+\textbf{YOLO11s + ResNet50 (best)}
+& Scratch & 32.93
+& 0.654 & \textbf{0.721} & \textbf{0.722} & \textbf{0.616} & \textbf{0.686}
+& 0.674 & \textbf{0.650} & \textbf{0.671} & \textbf{0.536} & \textbf{0.662}\\
+
++ ResNet50 + Transformer
+& Scratch & 133.67
+& 0.649 & 0.677 & 0.688 & 0.576 & 0.663
+& \textbf{0.696} & 0.617 & 0.660 & 0.523 & 0.654\\
+
++ EfficientNet-B3
+& Scratch & 16.10
+& \textbf{0.671} & 0.656 & 0.685 & 0.573 & 0.663
+& 0.612 & 0.615 & 0.623 & 0.489 & 0.614\\
+
++ DenseNet121 (ImageNet)
+& ImageNet & 13.75
+& 0.551 & 0.519 & 0.550 & 0.452 & 0.534
+& 0.480 & 0.531 & 0.496 & 0.384 & 0.505\\
+
++ ConvNeXt-Tiny
+& ImageNet & 33.92
+& 0.287 & 0.362 & 0.282 & 0.204 & 0.320
+& 0.296 & 0.314 & 0.264 & 0.183 & 0.305\\
+
++ CBAM (baseline run)
+& Scratch & 9.49
+& 0.399 & 0.478 & 0.445 & 0.358 & 0.435
+& 0.429 & 0.487 & 0.438 & 0.332 & 0.456\\
+
+Best attention: + GAM
+& Scratch & 18.06
+& 0.527 & 0.480 & 0.503 & 0.411 & 0.502
+& 0.463 & 0.495 & 0.485 & 0.376 & 0.478\\
+
+Best transformer: + PVT
+& Scratch & 15.28
+& 0.438 & 0.499 & 0.467 & 0.378 & 0.467
+& 0.418 & 0.493 & 0.449 & 0.343 & 0.452\\
+
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+
+\paragraph{Results published.} The authors' benchmark on the dataset~\cite{shiprs} varies from 0.326 to 0.593 mAP$_{50:95}$ at Level~3 and from 0.345 to 0.492 at Level~2 (best: Cascade Mask R-CNN with ResNet-50; others: Faster and Mask R-CNN, SSD, RetinaNet, FoveaBox, FCOS); LiM-YOLO~\cite{lim} reported 0.448 at Level~2 with oriented boxes. In the same metric, our ResNet50 hybrid scores 0.616 (Level~3) and 0.536 (Level~2), our best attention model (GAM) 0.411 and 0.376, and plain YOLO11s 0.380 (Level~3). Comparison is not strict (different code and possibly split; LiM-YOLO uses oriented boxes, 24 classes and its own split): it shows competitiveness, not new state of the art.
+
+%=====================================================================
+\section{Plots and Qualitative Results}\label{sec:plots} Figure~\ref{fig:plots}(a) compares the best model of each family; (b) shows validation metrics of the best Level~3 model, which have not saturated at epoch 50 (mAP$_{50}$ 0.71, mAP$_{50:95}$ 0.61), so longer training would likely help. The breakdown of the AP$_{50:95}$ test by class frequency gives a counter-intuitive result: \emph{rare} classes are best recognized (0.771; 16 classes, 13--60 training objects), followed by medium (0.631) and \emph{frequent} classes (0.455; 17 classes, 171--1,190 objects). The weakest classes are Motorboat (0.077 despite 1,190 objects), Fishing Vessel (0.099), Sailboat (0.118), Patrol (0.135) and Ferry (0.152): small, look-alike craft, whereas rare classes are mostly large, distinctive warships. The small-boat problem is a resolution problem in line with P2-level detection \cite{lim}.
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.5\textwidth]{dl-07-01.png}\hspace{1pt}%
+\caption{Loss Plots for the best model and for the comparison of families.}\label{fig:plots}
+\end{figure}
+
+
+Figure~\ref{fig:samples} shows test inputs along with ground truth (green) and best model outputs at both levels. 
+
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.5\textwidth]{dl-07-02.png}\hspace{1pt}%
+\caption{outputs of the best model (YOLO11s + ResNet50 hybrid}
+\label{fig:samples}
+\end{figure}
+
+%=====================================================================
+\section{Conclusion and Future Scope}\label{sec:conc} \subsection{Conclusion}
+We compared three families of modifications to YOLO11s for fine-grained ship detection on ShipRSImageNet with 42 trained models, one protocol and train, validation and test evaluation at two annotation levels. The main results are:
+\begin{enumerate} The best model is a YOLO11s neck and head on an ImageNet-pretrained ResNet50 with repeat-factor sampling and a class-weighted loss: test mAP$_{50}$ 0.722 and mAP$_{50:95}$ 0.616 at Level~3 and 0.671 and 0.536 at Level~2, 25.5 points of mAP$_{50}$ above plain YOLO11s at Level~3. \item Changing the feature extractor is more important than adding blocks. EfficientNet-B3 obtains 0.685 at Level~3 with half of the parameters of ResNet50. However, ConvNeXt-Tiny did not train well (0.282), so pretraining alone is not sufficient.
+
+thing Only GAM clearly improves the plain model (+3.7 points at Level~3, at twice the parameters) of eleven attention and four transformer blocks. The rest remain within three points and no transformer block helps. A transformer encoder on ResNet50 also does not help (0.688 vs. 0.722). Errors bunch on small, look-alike craft (Motorboat, Fishing Vessel, Sailboat); models overfit moderately (train-to-test gaps 0.10 to 0.23) and validation had not saturated after 50 epochs. \end{enumerate} Best model costs 32.9\,M parameters and 102 minutes on a T4, vs 9.5\,M and 39 minutes for plain YOLO11s; EfficientNet-B3 is preferable when computation is limited.
+
+\subsection{Limitations}
+All results are single runs (seed 42), so small differences are within unknown run-to-run variance (two CBAM runs differ by 1.1 points). The families differ in initialization, plain YOLO11s was not run at Level~2 (its Level~3 numbers are copied from an earlier notebook), models were not tuned individually, the ConvNeXt failure was not diagnosed, and published results use different splits and evaluators. Accuracy is not defined for detection and is therefore not reported.
+
+\subsection{Future Scope} \begin{itemize} \item \textbf{Fair Comparison:} run the attention and transformer experiments on pretrained backbones (e.g. GAM on the ResNet50 or EfficientNet-B3 hybrid) with multiple seeds for confidence intervals. \item \textbf{Longer training:} 100--200 epochs with stronger augmentation, and an optimizer tuned for ConvNeXt. \item \textbf{Small ships:} a P2 detection scale, higher resolution input or tiling~\cite{lim,yoloss}, and class-aware sampling for Motorboat, Fishing Vessel and Sailboat.
+\item \textbf{Oriented boxes, hierarchy, deployment:} oriented annotations and Level~2/3 hierarchy as auxiliary signal, ResNet50 hybrid distillation for edge use.
+\end{itemize}
+
+%=====================================================================
+\begin{thebibliography}{99}
+\footnotesize\setlength{\itemsep}{0pt}
+\bibitem{shiprs} Zhang, Z., et al.: ShipRSImageNet: A large-scale fine-grained dataset for ship detection in high-resolution optical remote sensing images. IEEE J. Sel. Topics Appl. Earth Obs. Remote Sens. \textbf{14}, 8458--8472 (2021)
+\bibitem{lim} Kim, S.-H., et al.: LiM-YOLO: Less is more with pyramid level shift for ship detection in optical remote sensing. arXiv:2512.09700 (2025)
+\bibitem{yolo11} Jocher, G., Qiu, J.: Ultralytics YOLO11 (2024). \url{https://github.com/ultralytics/ultralytics}
+\bibitem{survey} Zhao, T., Wang, Y., Li, Z., et al.: Ship detection with deep learning in optical remote-sensing images: A survey of challenges and advances. Remote Sens. \textbf{16}(7), 1145 (2024)
+\bibitem{hrsc} Liu, Z., et al.: A high resolution optical satellite image dataset for ship recognition and some new baselines. In: ICPRAM (2017)
+\bibitem{frcnn} Ren, S., et al.: Faster R-CNN: Towards real-time object detection with region proposal networks. In: NeurIPS, vol. 28 (2015)
+\bibitem{cascade} Cai, Z., Vasconcelos, N.: Cascade R-CNN: Delving into high quality object detection. In: CVPR (2018)
+\bibitem{ssd} Liu, W., et al.: SSD: Single shot multibox detector. In: ECCV (2016)
+\bibitem{retina} Lin, T.-Y., et al.: Focal loss for dense object detection. In: ICCV (2017)
+\bibitem{fcos} Tian, Z., et al.: FCOS: Fully convolutional one-stage object detection. In: ICCV (2019)
+\bibitem{yolov1} Redmon, J., et al.: You only look once: Unified, real-time object detection. In: CVPR (2016)
+\bibitem{fpn} Lin, T.-Y., et al.: Feature pyramid networks for object detection. In: CVPR (2017)
+\bibitem{panet} Liu, S., et al.: Path aggregation network for instance segmentation. In: CVPR (2018)
+\bibitem{lmo} Xu, Q., Li, Y., Shi, Z.: LMO-YOLO: A ship detection model for low-resolution optical satellite imagery. IEEE J. Sel. Topics Appl. Earth Obs. Remote Sens. \textbf{15}, 4117--4131 (2022)
+\bibitem{yolov7ship} Jiang, Z., Su, L., Sun, Y.: YOLOv7-Ship: A lightweight algorithm for ship object detection in complex marine environments. J. Mar. Sci. Eng. \textbf{12}(1), 190 (2024)
+\bibitem{yolorsa} Fang, Z., et al.: YOLO-RSA: A multiscale ship detection algorithm based on optical remote sensing image. J. Mar. Sci. Eng. \textbf{12}(4), 603 (2024)
+\bibitem{yoloss} Zeng, Y., et al.: YOLO-Ssboat: Small ship detection in optical remote sensing images. Remote Sens. \textbf{17}(11), 1948 (2025)
+\bibitem{cspnet} Wang, C.-Y., et al.: CSPNet: A new backbone that can enhance learning capability of CNN. In: CVPR Workshops (2020)
+\bibitem{tood} Feng, C., et al.: TOOD: Task-aligned one-stage object detection. In: ICCV (2021)
+\bibitem{gfl} Li, X., et al.: Generalized focal loss: Learning qualified and distributed bounding boxes for dense object detection. In: NeurIPS, vol. 33 (2020)
+\bibitem{imagenet} Deng, J., et al.: ImageNet: A large-scale hierarchical image database. In: CVPR (2009)
+\bibitem{resnet} He, K., et al.: Deep residual learning for image recognition. In: CVPR (2016)
+\bibitem{densenet} Huang, G., et al.: Densely connected convolutional networks. In: CVPR (2017)
+\bibitem{effnet} Tan, M., Le, Q.: EfficientNet: Rethinking model scaling for convolutional neural networks. In: ICML (2019)
+\bibitem{convnext} Liu, Z., et al.: A ConvNet for the 2020s. In: CVPR (2022)
+\bibitem{se} Hu, J., Shen, L., Sun, G.: Squeeze-and-excitation networks. In: CVPR (2018)
+\bibitem{cbam} Woo, S., et al.: CBAM: Convolutional block attention module. In: ECCV (2018)
+\bibitem{eca} Wang, Q., et al.: ECA-Net: Efficient channel attention for deep convolutional neural networks. In: CVPR (2020)
+\bibitem{ca} Hou, Q., Zhou, D., Feng, J.: Coordinate attention for efficient mobile network design. In: CVPR (2021)
+\bibitem{gam} Liu, Y., Shao, Z., Hoffmann, N.: Global attention mechanism: Retain information to enhance channel-spatial interactions. arXiv:2112.05561 (2021)
+
+\end{thebibliography}
+\end{document}

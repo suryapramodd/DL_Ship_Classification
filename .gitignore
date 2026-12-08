@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Environments
+.venv/
+venv/
+env/
+
+# Jupyter temporary files
+.ipynb_checkpoints/
+
+# Training outputs and checkpoints (do not commit large generated artifacts)
+runs/
+outputs/
+wandb/
+mlruns/
+*.pt
+*.pth
+*.onnx
+*.engine
+
+# Dataset files (dataset is not part of this repository)
+datasets/
+dataset/
+data/
+*.tif
+*.tiff
+
+# Logs and local config
+*.log
+.env
+.env.*
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
