@@ -1,6 +1,5 @@
 # Fine-Grained Ship Detection in High-Resolution Optical Remote Sensing Images
 
-**Team 19 | Deep Learning Project | Amrita Vishwa Vidyapeetham, Bengaluru**
 
 A comparative study of YOLO11s-based architectures for fine-grained ship detection in high-resolution optical satellite imagery using the ShipRSImageNet dataset.
 
@@ -313,25 +312,6 @@ Potential directions identified in the report include:
 - **Presentation:** `presentation/Project_Presentation.pptx`
 - **Model comparison workbook:** `results/model_comparison.xlsx`
 - **Experiment notebooks:** `notebooks/`
-
-## Team
-
-**Team 19**
-
-| Team member | Registration number |
-|---|---|
-| Santhosh Sanka | BL.SC.U4AIE24248 |
-| Surya Pramod | BL.SC.U4AIE24252 |
-| Varshith K.C.S | BL.SC.U4AIE24235 |
-
-**Course:** Deep Learning (24AIE304)  
-**Programme:** B.Tech – Computer Science and Engineering (Artificial Intelligence)  
-**Institution:** Amrita School of Computing, Amrita Vishwa Vidyapeetham, Bengaluru  
-**Semester:** V
-
-## Acknowledgements
-
-We acknowledge Amrita Vishwa Vidyapeetham, Bengaluru, and the faculty members of the Amrita School of Computing for their guidance and support during this project. We also acknowledge the ShipRSImageNet dataset authors and the developers of the open-source frameworks used in the experiments.
 
 ## References
 
